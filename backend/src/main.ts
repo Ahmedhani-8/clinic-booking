@@ -15,6 +15,11 @@ async function bootstrap() {
       transform: true,
     }),
   );
+  app.enableCors({
+    origin:
+      app.get(ConfigService).get<string>('FRONTEND_URL')?.trim() ||
+      'http://localhost:5173',
+  });
   await app.listen(app.get(ConfigService).getOrThrow<number>('PORT'));
 }
 await bootstrap();

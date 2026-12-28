@@ -1,16 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { MongooseError } from 'mongoose';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Appointment } from './entities/appointment.entity.js';
-import { AppointmentService } from './entities/appointment-service.entity.js';
-import { Doctor } from './entities/doctor.entity.js';
-import { DoctorService } from './entities/doctor-service.entity.js';
-import { Invoice } from './entities/invoice.entity.js';
-import { Leave } from './entities/leave.entity.js';
-import { Schedule } from './entities/schedule.entity.js';
-import { Service } from './entities/service.entity.js';
-import { User } from './entities/user.entity.js';
+import { DATABASE_ENTITIES } from './entities.js';
+import {
+  createRuntimeTypeOrmOptions,
+  initializePostgresDataSource,
+} from './typeorm-options.js';
 import {
   ActivityLog,
   ActivityLogSchema,
@@ -21,37 +18,27 @@ import {
 } from './schemas/notification.schema.js';
 import { Preference, PreferenceSchema } from './schemas/preference.schema.js';
 
-const entities = [
-  User,
-  Doctor,
-  Service,
-  DoctorService,
-  Schedule,
-  Leave,
-  Appointment,
-  AppointmentService,
-  Invoice,
-];
-
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        type: 'postgres' as const,
-        url: configService.getOrThrow<string>('DATABASE_URL'),
-        entities,
-        synchronize: false,
-        migrationsRun: false,
-        manualInitialization: true,
-      }),
+      useFactory: (configService: ConfigService) =>
+        createRuntimeTypeOrmOptions(
+          configService.getOrThrow<string>('DATABASE_URL'),
+        ),
+      dataSourceFactory: initializePostgresDataSource,
     }),
-    TypeOrmModule.forFeature(entities),
+    TypeOrmModule.forFeature(DATABASE_ENTITIES),
     MongooseModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>('MONGODB_URI'),
-        lazyConnection: true,
+        retryAttempts: 3,
+        retryDelay: 1_000,
+        connectionErrorFactory: () =>
+          new MongooseError(
+            'MongoDB connection failed during application startup',
+          ),
       }),
     }),
     MongooseModule.forFeature([
