@@ -31,6 +31,24 @@
 $ npm install
 ```
 
+## Database setup
+
+The application requires `DATABASE_URL`, `MONGODB_URI`, `JWT_SECRET`, and
+`PORT` at startup. Copy `.env.example` to `.env` and provide local values.
+Configuration errors identify invalid keys without including their values.
+
+TypeORM schema synchronization is disabled. From this directory, generate a
+migration with:
+
+```bash
+npm run migration:generate -- src/database/migrations/DescribeYourChange
+```
+
+Apply or revert migrations explicitly with `npm run migration:run` and
+`npm run migration:revert`. The application does not run migrations at startup.
+`GET /api/health` returns 200 when both databases respond, and a safe 503
+otherwise.
+
 ## Compile and run the project
 
 ```bash
