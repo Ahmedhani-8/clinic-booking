@@ -1,29 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import {
+  getPostgresErrorCode,
+  getPostgresErrorConstraint,
+  POSTGRES_ERROR_CODES,
+} from '../../database/postgres-error-codes.js';
 import { User } from '../../database/entities/user.entity.js';
 import { DuplicateEmailError } from '../auth.interfaces.js';
 import type { UsersRepository } from '../auth.interfaces.js';
 import type { NewUser } from '../auth.types.js';
 
 const EMAIL_UNIQUE_CONSTRAINT = 'UQ_97672ac88f789774dd47f7c8be3';
-
-const getDriverError = (
-  error: unknown,
-): { code?: unknown; constraint?: unknown } | undefined => {
-  if (
-    typeof error !== 'object' ||
-    error === null ||
-    !('driverError' in error)
-  ) {
-    return undefined;
-  }
-
-  const driverError = error.driverError;
-  return typeof driverError === 'object' && driverError !== null
-    ? driverError
-    : undefined;
-};
 
 @Injectable()
 export class TypeOrmUsersRepository implements UsersRepository {
@@ -48,10 +36,9 @@ export class TypeOrmUsersRepository implements UsersRepository {
     try {
       return await this.users.save(this.users.create(user));
     } catch (error) {
-      const driverError = getDriverError(error);
       if (
-        driverError?.code === '23505' &&
-        driverError.constraint === EMAIL_UNIQUE_CONSTRAINT
+        getPostgresErrorCode(error) === POSTGRES_ERROR_CODES.UNIQUE_VIOLATION &&
+        getPostgresErrorConstraint(error) === EMAIL_UNIQUE_CONSTRAINT
       ) {
         throw new DuplicateEmailError();
       }

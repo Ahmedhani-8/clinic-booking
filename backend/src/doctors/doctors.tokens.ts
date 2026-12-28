@@ -1,0 +1,1 @@
+export const DOCTORS_REPOSITORY = Symbol('DOCTORS_REPOSITORY');

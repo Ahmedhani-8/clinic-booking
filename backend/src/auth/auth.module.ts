@@ -30,6 +30,6 @@ import { TypeOrmUsersRepository } from './users/typeorm-users.repository.js';
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: USERS_REPOSITORY, useClass: TypeOrmUsersRepository },
   ],
-  exports: [JwtAuthGuard, RolesGuard],
+  exports: [JwtAuthGuard, RolesGuard, PASSWORD_HASHER],
 })
 export class AuthModule {}
