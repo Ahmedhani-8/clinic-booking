@@ -102,6 +102,8 @@ export class DoctorSchedulingService {
         doctorId,
         input.startDate,
         input.endDate,
+        start.startOf('day').toUTC().toJSDate(),
+        end.plus({ days: 1 }).startOf('day').toUTC().toJSDate(),
       );
     } catch (error) {
       if (error instanceof LeaveOverlapError) {

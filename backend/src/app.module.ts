@@ -21,6 +21,8 @@ import { RequestLoggingMiddleware } from './common/middleware/request-logging.mi
 import { DoctorsModule } from './doctors/doctors.module.js';
 import { ServicesModule } from './services/services.module.js';
 import { UsersModule } from './users/users.module.js';
+import { AppointmentsModule } from './appointments/appointments.module.js';
+import { ActivityLogsModule } from './activity-logs/activity-logs.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -45,6 +47,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ServicesModule,
     DoctorsModule,
     UsersModule,
+    AppointmentsModule,
+    ActivityLogsModule,
   ],
   controllers: [AppController],
   providers: [

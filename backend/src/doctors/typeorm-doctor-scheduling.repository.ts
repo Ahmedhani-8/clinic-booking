@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, In } from 'typeorm';
 import {
   Appointment,
   AppointmentStatus,
 } from '../database/entities/appointment.entity.js';
+import { Doctor } from '../database/entities/doctor.entity.js';
 import { DoctorService } from '../database/entities/doctor-service.entity.js';
 import { Leave } from '../database/entities/leave.entity.js';
 import { Schedule } from '../database/entities/schedule.entity.js';
@@ -34,12 +35,10 @@ export class TypeOrmDoctorSchedulingRepository implements DoctorSchedulingReposi
   }
 
   findSchedule(doctorId: number): Promise<Schedule[]> {
-    return this.dataSource
-      .getRepository(Schedule)
-      .find({
-        where: { doctorId },
-        order: { dayOfWeek: 'ASC', startTime: 'ASC' },
-      });
+    return this.dataSource.getRepository(Schedule).find({
+      where: { doctorId },
+      order: { dayOfWeek: 'ASC', startTime: 'ASC' },
+    });
   }
 
   replaceSchedule(
@@ -47,6 +46,13 @@ export class TypeOrmDoctorSchedulingRepository implements DoctorSchedulingReposi
     periods: SchedulePeriodInput[],
   ): Promise<Schedule[]> {
     return this.dataSource.transaction(async (manager) => {
+      const doctor = await manager.getRepository(Doctor).findOne({
+        where: { id: doctorId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!doctor) {
+        throw new NotFoundException('Doctor not found');
+      }
       const schedules = manager.getRepository(Schedule);
       await schedules.delete({ doctorId });
       if (periods.length === 0) {
@@ -92,8 +98,17 @@ export class TypeOrmDoctorSchedulingRepository implements DoctorSchedulingReposi
     doctorId: number,
     startDate: string,
     endDate: string,
+    startAt: Date,
+    endAt: Date,
   ): Promise<Leave> {
     return this.dataSource.transaction(async (manager) => {
+      const doctor = await manager.getRepository(Doctor).findOne({
+        where: { id: doctorId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!doctor) {
+        throw new NotFoundException('Doctor not found');
+      }
       const leaves = manager.getRepository(Leave);
       const overlap = await leaves
         .createQueryBuilder('leave')
@@ -112,8 +127,8 @@ export class TypeOrmDoctorSchedulingRepository implements DoctorSchedulingReposi
         .andWhere('appointment.status != :cancelled', {
           cancelled: AppointmentStatus.CANCELLED,
         })
-        .andWhere('DATE(appointment.startAt) <= :endDate', { endDate })
-        .andWhere('DATE(appointment.endAt) >= :startDate', { startDate })
+        .andWhere('appointment.startAt < :endAt', { endAt })
+        .andWhere('appointment.endAt > :startAt', { startAt })
         .getCount();
       if (count > 0) {
         throw new LeaveAppointmentsConflictError(count);
