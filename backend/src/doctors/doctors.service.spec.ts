@@ -41,6 +41,10 @@ class FakeDoctorsRepository implements DoctorsRepository {
     return this.doctors.find((doctor) => doctor.id === id) ?? null;
   }
 
+  async findByUserId(userId: number) {
+    return this.doctors.find((doctor) => doctor.userId === userId) ?? null;
+  }
+
   async create(input: Parameters<DoctorsRepository['create']>[0]) {
     const doctor = Object.assign(new Doctor(), {
       id: 2,

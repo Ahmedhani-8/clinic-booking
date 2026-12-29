@@ -62,4 +62,25 @@ describe('validateEnvironment', () => {
     expect(message).not.toContain('private-mongo-password');
     expect(message).not.toContain('private-jwt-secret');
   });
+
+  it('defaults the clinic timezone and accepts valid IANA time zones', () => {
+    expect(validateEnvironment(validEnvironment).CLINIC_TIMEZONE).toBe(
+      'Asia/Hebron',
+    );
+    expect(
+      validateEnvironment({
+        ...validEnvironment,
+        CLINIC_TIMEZONE: 'America/New_York',
+      }).CLINIC_TIMEZONE,
+    ).toBe('America/New_York');
+  });
+
+  it('rejects invalid clinic time zones without exposing the value', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validEnvironment,
+        CLINIC_TIMEZONE: 'Secret/InvalidZone',
+      }),
+    ).toThrow('CLINIC_TIMEZONE must be a valid IANA time zone');
+  });
 });

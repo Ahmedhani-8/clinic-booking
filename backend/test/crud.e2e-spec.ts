@@ -18,6 +18,7 @@ import type {
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../src/auth/guards/roles.guard.js';
 import { PASSWORD_HASHER, USERS_REPOSITORY } from '../src/auth/auth.tokens.js';
+import { ConfigService } from '@nestjs/config';
 import { DoctorsController } from '../src/doctors/doctors.controller.js';
 import type {
   CreateDoctorInput,
@@ -31,6 +32,9 @@ import {
 import { DOCTORS_REPOSITORY } from '../src/doctors/doctors.tokens.js';
 import { DoctorsService } from '../src/doctors/doctors.service.js';
 import type { DoctorsQueryDto } from '../src/doctors/dto/doctors-query.dto.js';
+import { DoctorSchedulingService } from '../src/doctors/doctor-scheduling.service.js';
+import { DOCTOR_SCHEDULING_REPOSITORY } from '../src/doctors/doctors.tokens.js';
+import { SLOT_CLOCK, SlotCalculator } from '../src/doctors/slot-calculator.js';
 import { ServicesController } from '../src/services/services.controller.js';
 import type {
   CreateServiceInput,
@@ -258,6 +262,10 @@ class InMemoryDoctorsRepository implements DoctorsRepository {
     return this.doctors.find((doctor) => doctor.id === id) ?? null;
   }
 
+  async findByUserId(userId: number): Promise<Doctor | null> {
+    return this.doctors.find((doctor) => doctor.userId === userId) ?? null;
+  }
+
   async create(input: CreateDoctorInput): Promise<Doctor> {
     if (
       input.serviceIds.some(
@@ -351,6 +359,8 @@ describe('CRUD API (e2e)', () => {
       providers: [
         ServicesService,
         DoctorsService,
+        DoctorSchedulingService,
+        SlotCalculator,
         UsersService,
         JwtAuthGuard,
         RolesGuard,
@@ -359,6 +369,27 @@ describe('CRUD API (e2e)', () => {
         { provide: USERS_REPOSITORY, useValue: users },
         { provide: USERS_MANAGEMENT_REPOSITORY, useValue: users },
         { provide: PASSWORD_HASHER, useClass: FakePasswordHasher },
+        {
+          provide: DOCTOR_SCHEDULING_REPOSITORY,
+          useValue: {
+            findSchedule: vi.fn().mockResolvedValue([]),
+            replaceSchedule: vi.fn().mockResolvedValue([]),
+            findLeaves: vi.fn().mockResolvedValue([]),
+            findLeaveById: vi.fn().mockResolvedValue(null),
+            findOverlappingLeave: vi.fn().mockResolvedValue(null),
+            createLeave: vi.fn(),
+            deleteLeave: vi.fn().mockResolvedValue(true),
+            findAppointmentsOnDate: vi.fn().mockResolvedValue([]),
+            countAppointmentsInPeriod: vi.fn().mockResolvedValue(0),
+            findServices: vi.fn().mockResolvedValue([]),
+            findOfferedServiceIds: vi.fn().mockResolvedValue([]),
+          },
+        },
+        {
+          provide: SLOT_CLOCK,
+          useFactory: () => () => new Date('2026-01-10T08:00:00.000Z'),
+        },
+        { provide: ConfigService, useValue: { get: () => 'UTC' } },
         { provide: APP_GUARD, useExisting: JwtAuthGuard },
         { provide: APP_GUARD, useExisting: RolesGuard },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
