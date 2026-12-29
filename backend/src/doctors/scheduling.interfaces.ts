@@ -28,6 +28,8 @@ export interface DoctorSchedulingRepository {
     doctorId: number,
     startDate: string,
     endDate: string,
+    startAt: Date,
+    endAt: Date,
   ): Promise<Leave>;
   deleteLeave(doctorId: number, leaveId: number): Promise<boolean>;
   findAppointmentsOnDate(
