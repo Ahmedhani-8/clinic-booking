@@ -79,6 +79,14 @@ export class DoctorsService {
     return toDoctorResponse(doctor, includeDoctorEmail(user));
   }
 
+  async findMine(user: AuthenticatedUser): Promise<DoctorResponse> {
+    const doctor = await this.doctorsRepository.findByUserId(user.id);
+    if (!doctor) {
+      throw new NotFoundException('Doctor profile not found');
+    }
+    return toDoctorResponse(doctor, true);
+  }
+
   async create(input: CreateDoctorDto): Promise<DoctorResponse> {
     try {
       const doctor = await this.doctorsRepository.create({

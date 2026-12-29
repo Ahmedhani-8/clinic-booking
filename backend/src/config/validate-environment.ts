@@ -2,6 +2,8 @@ import { ConnectionString } from 'mongodb-connection-string-url';
 
 type Environment = Record<string, unknown>;
 
+const DEFAULT_CLINIC_TIMEZONE = 'Asia/Hebron';
+
 const isUrl = (value: string, protocols: string[]): boolean => {
   try {
     const url = new URL(value);
@@ -33,6 +35,11 @@ export function validateEnvironment(config: Environment): Environment {
   const mongoUri = config.MONGODB_URI;
   const jwtSecret = config.JWT_SECRET;
   const port = config.PORT;
+  const clinicTimezone =
+    typeof config.CLINIC_TIMEZONE === 'string' &&
+    config.CLINIC_TIMEZONE.trim().length > 0
+      ? config.CLINIC_TIMEZONE.trim()
+      : DEFAULT_CLINIC_TIMEZONE;
 
   if (
     typeof databaseUrl !== 'string' ||
@@ -58,6 +65,14 @@ export function validateEnvironment(config: Environment): Environment {
     issues.push('PORT must be an integer between 1 and 65535');
   }
 
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: clinicTimezone }).format(
+      new Date(0),
+    );
+  } catch {
+    issues.push('CLINIC_TIMEZONE must be a valid IANA time zone');
+  }
+
   if (issues.length > 0) {
     throw new Error(`Environment validation failed: ${issues.join('; ')}`);
   }
@@ -65,5 +80,6 @@ export function validateEnvironment(config: Environment): Environment {
   return {
     ...config,
     PORT: Number(port),
+    CLINIC_TIMEZONE: clinicTimezone,
   };
 }

@@ -80,6 +80,13 @@ export class TypeOrmDoctorsRepository implements DoctorsRepository {
     });
   }
 
+  findByUserId(userId: number): Promise<Doctor | null> {
+    return this.dataSource.getRepository(Doctor).findOne({
+      where: { userId },
+      relations: { user: true, services: { service: true } },
+    });
+  }
+
   create(input: CreateDoctorInput): Promise<Doctor> {
     return this.dataSource.transaction(async (manager) => {
       const users = manager.getRepository(User);

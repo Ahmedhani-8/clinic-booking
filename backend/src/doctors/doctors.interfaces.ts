@@ -19,6 +19,7 @@ export interface UpdateDoctorInput {
 export interface DoctorsRepository {
   findAll(query: DoctorsQueryDto): Promise<PaginatedResult<Doctor>>;
   findById(id: number): Promise<Doctor | null>;
+  findByUserId(userId: number): Promise<Doctor | null>;
   create(input: CreateDoctorInput): Promise<Doctor>;
   update(id: number, input: UpdateDoctorInput): Promise<Doctor | null>;
   delete(id: number): Promise<boolean>;
